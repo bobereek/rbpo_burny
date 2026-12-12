@@ -113,7 +113,8 @@ JUnit, версии среды, хеш wheel, идентификаторы об�
 
 - [Проверки S06–S07](SECURITY_EVIDENCE.md) и [вывод тестов](evidence/postgresql.txt).
 - [Сборка S08 на GitHub](https://github.com/bobereek/rbpo_burny/actions/runs/49030752185) и [выдержка из журнала с SHA артефакта](evidence/actions.txt).
-- [Запуск из чистого снимка S08](evidence/compose.txt) на Linux ARM64 в Docker Desktop. После `docker compose down` и повторной сборки сохранились статус `COMPLETED`, версия 4 и четыре события. Это повторная локальная проверка. Воспроизведение другим участником фиксируется отдельно.
+- [Запуск из чистого снимка S08](evidence/compose.txt) на Linux ARM64 в Docker Desktop. После `docker compose down` и повторной сборки сохранились статус `COMPLETED`, версия 4 и четыре события. На той же версии кода и конфигурации прошёл [контрольный запуск CI](https://github.com/bobereek/rbpo_burny/actions/runs/49031392298).
+- [Независимая проверка S08](CONTRIBUTIONS.md#проверка-запуска-s08). M3 воспроизвёл запуск на своей машине без замечаний.
 
 ## Материалы проекта
 

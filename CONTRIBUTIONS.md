@@ -12,6 +12,13 @@
 | M2 | Создание, чтение заявок и истории. Выбор PostgreSQL для локального стенда и автоматическая проверка сборки | [API](src/wildburny/requests.py), [карточка](src/wildburny/web/requests.js), [импорт с проверкой данных](tests/test_migration.py), [Compose](compose.yaml), [CI](.github/workflows/ci.yml), [результат](evidence/actions.txt) |
 | M3 | Вход, доверенный контекст пользователя и правила доступа к заявкам | [Аутентификация](src/wildburny/auth.py), [политика](src/wildburny/policy.py), [интерфейс](src/wildburny/web/auth.js), [проверки смены роли и отдела](tests/test_purchase_flow.py), [результаты](SECURITY_EVIDENCE.md#s07-чтение-истории-и-исполнение-команд) |
 
+### Проверка запуска S08
+
+M3 воспроизвёл запуск стенда на своей машине и сообщил, что замечаний нет.
+Команда проверяла конфигурацию из [инструкции S08](https://github.com/bobereek/rbpo_burny/blob/86c2111ded51acd23100e06e6f1d97df88379355/README.md#запуск).
+[Журнал Compose](evidence/compose.txt) фиксирует исходный прогон сборки.
+Точный SHA, платформа и идентификатор образа на машине M3 отдельно не зафиксированы.
+
 ## Материалы EK1
 
 Далее приведены записи о работе на этапе EK1. Ссылки на реализацию этого
