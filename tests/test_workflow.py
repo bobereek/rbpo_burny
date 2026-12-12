@@ -106,7 +106,7 @@ def test_committed_command_and_retry(engine, actor, action, payload, status, num
     result = workflow.apply_command(engine, actor, REQUEST_ID, action, **payload)
     row, events = snapshot(engine)
     assert (
-        result
+        result.model_dump(mode="json")
         == row
         == {
             **before,
@@ -252,7 +252,7 @@ def test_only_one_command_can_commit_the_same_version(engine, ordering):
     winner = 1 - results.index(None)
     actor, action, payload = commands[winner]
     row, events = snapshot(engine)
-    assert row == results[winner]
+    assert row == results[winner].model_dump(mode="json")
     assert row["version"] == before["version"] + 1
     assert row["order_number"] == payload.get("order_number")
     assert events[:-1] == previous_events

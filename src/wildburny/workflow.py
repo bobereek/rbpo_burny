@@ -18,6 +18,7 @@ from wildburny.domain import (
     RequestStatus,
 )
 from wildburny.policy import require_action, visible_clause
+from wildburny.request_models import RequestView
 from wildburny.schema import requests
 from wildburny.shared import Actor, append_event
 
@@ -78,7 +79,7 @@ def apply_command(
     *,
     reason: str = "",
     order_number: str = "",
-) -> dict:
+) -> RequestView:
     visible = select(requests).where(requests.c.id == request_id, visible_clause(actor))
     row = None
     try:
@@ -101,7 +102,7 @@ def apply_command(
             if result.rowcount != 1:
                 raise HTTPException(409, "Conflict")
             append_event(conn, event)
-        return {**row, **changes}
+            return RequestView.model_validate({**row, **changes})
     except InvalidTransition:
         raise HTTPException(409, "Conflict") from None
     except InvalidActionData:
@@ -117,19 +118,19 @@ def apply_command(
 
 
 @router.post("/{request_id}/approve", dependencies=[Depends(empty_body)])
-def approve(request_id: str, request: Request, actor: CurrentUser) -> dict:
+def approve(request_id: str, request: Request, actor: CurrentUser) -> RequestView:
     return apply_command(request.app.state.db_engine, actor, request_id, RequestAction.APPROVE)
 
 
 @router.post("/{request_id}/reject")
-def reject(request_id: str, request: Request, actor: CurrentUser, body: Rejection) -> dict:
+def reject(request_id: str, request: Request, actor: CurrentUser, body: Rejection) -> RequestView:
     return apply_command(
         request.app.state.db_engine, actor, request_id, RequestAction.REJECT, reason=body.reason
     )
 
 
 @router.post("/{request_id}/order")
-def order(request_id: str, request: Request, actor: CurrentUser, body: Order) -> dict:
+def order(request_id: str, request: Request, actor: CurrentUser, body: Order) -> RequestView:
     return apply_command(
         request.app.state.db_engine,
         actor,
@@ -140,5 +141,5 @@ def order(request_id: str, request: Request, actor: CurrentUser, body: Order) ->
 
 
 @router.post("/{request_id}/complete", dependencies=[Depends(empty_body)])
-def complete(request_id: str, request: Request, actor: CurrentUser) -> dict:
+def complete(request_id: str, request: Request, actor: CurrentUser) -> RequestView:
     return apply_command(request.app.state.db_engine, actor, request_id, RequestAction.COMPLETE)

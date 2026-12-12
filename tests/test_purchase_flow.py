@@ -152,3 +152,38 @@ def test_all_commands_require_a_valid_account(accounts):
     with client.app.state.db_engine.connect() as conn:
         assert conn.execute(select(requests.c.status)).scalar_one() == "SUBMITTED"
         assert conn.execute(select(history.c.action)).scalar_one() == "SUBMIT"
+
+
+def test_existing_token_follows_department_and_role_changes(accounts):
+    client, headers = accounts
+    manager = headers["manager1"]
+    employee = headers["employee1"]
+    item = client.post(URL, headers=employee, json=CONTENTS).json()
+    path = f"{URL}/{item['id']}"
+    assert client.get(path, headers=manager).json() == item
+
+    def reassign(role, department):
+        with client.app.state.db_engine.begin() as conn:
+            conn.execute(
+                users.update()
+                .where(users.c.username == "manager1")
+                .values(role=role, department_id=department)
+            )
+
+    reassign("manager", 2)
+    assert client.get(URL, headers=manager).json() == []
+    assert client.get(path, headers=manager).status_code == 404
+    assert client.get(path + "/history", headers=manager).status_code == 404
+    assert client.post(path + "/approve", headers=manager).status_code == 404
+    assert client.get(path, headers=employee).json() == item
+    assert len(client.get(path + "/history", headers=employee).json()) == 1
+
+    reassign("manager", 1)
+    approved = client.post(path + "/approve", headers=manager)
+    assert approved.status_code == 200
+    reassign("buyer", 2)
+    assert client.get(path, headers=manager).json() == approved.json()
+    assert client.post(path + "/reject", headers=manager, json={"reason": "Нет"}).status_code == 403
+    assert client.get(path, headers=employee).json() == approved.json()
+    events = client.get(path + "/history", headers=employee).json()
+    assert [event["action"] for event in events] == ["SUBMIT", "APPROVE"]

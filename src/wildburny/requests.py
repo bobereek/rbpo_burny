@@ -3,54 +3,17 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Connection, select
 
 from wildburny.auth import current_user
-from wildburny.domain import PurchaseRequest, RequestAction, RequestStatus
+from wildburny.domain import PurchaseRequest, RequestAction
 from wildburny.policy import require_action, visible_clause
+from wildburny.request_models import CreateRequest, EventView, RequestView
 from wildburny.schema import history, requests
 from wildburny.shared import Actor, append_event
 
 router = APIRouter(prefix="/api/requests")
 CurrentUser = Annotated[Actor, Depends(current_user)]
-PositiveInteger = Annotated[int, Field(gt=0, le=2**53 - 1)]
-
-
-class RequestContent(BaseModel):
-    title: str = Field(max_length=160)
-    description: str = Field(max_length=2000)
-    quantity: PositiveInteger
-    amount_kopecks: PositiveInteger
-    justification: str = Field(max_length=2000)
-
-
-class CreateRequest(RequestContent):
-    model_config = ConfigDict(
-        strict=True, extra="forbid", str_strip_whitespace=True, str_min_length=1
-    )
-
-
-class RequestView(RequestContent):
-    id: str
-    author_id: int
-    department_id: int
-    status: RequestStatus
-    order_number: str | None
-    version: int
-    created_at: str
-
-
-class EventView(BaseModel):
-    id: int
-    request_id: str
-    actor_id: int
-    action: RequestAction
-    from_status: RequestStatus | None
-    to_status: RequestStatus
-    occurred_at: str
-    reason: str | None
-    order_number: str | None
 
 
 @router.post("", status_code=201)
