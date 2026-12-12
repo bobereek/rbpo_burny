@@ -6,7 +6,7 @@ test -n "$POSTGRES_PASSWORD"
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
     printf '::add-mask::%s\n' "$POSTGRES_PASSWORD"
 fi
-image=$(docker build -q ./docker)
+image=$(docker build -q --target server ./docker)
 db=$(docker run --rm -d -e POSTGRES_PASSWORD -e POSTGRES_USER=wb_test -e POSTGRES_DB=wb_test \
     --tmpfs /var/lib/postgresql/data:rw -p 127.0.0.1::5432 \
     -e PGDATA=/var/lib/postgresql/data/test "$image")

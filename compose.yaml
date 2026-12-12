@@ -11,7 +11,6 @@ services:
       WILDBURNY_DB_PASSWORD: ${WILDBURNY_DB_PASSWORD:?WILDBURNY_DB_PASSWORD is required}
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-wildburny.sql:ro
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "wildburny"]
       interval: 3s
