@@ -51,6 +51,7 @@ export function createSession(onExpire) {
   }
 
   async function login(username, password) {
+    signal.throwIfAborted();
     const result = await send("/login", { username, password }, undefined, signal);
     signal.throwIfAborted();
     token = result.access_token;
