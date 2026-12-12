@@ -35,3 +35,6 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.setuptools.package-data]
+wildburny = ["web/*.html", "web/*.css", "web/*.js", "web/*.svg"]
