@@ -1,5 +1,6 @@
 import json
 import os
+import sys
 import time
 from http.client import HTTPConnection
 from secrets import token_hex
@@ -124,6 +125,7 @@ def main():
         fields = {k: row[k] for k in ("pluginId", "alert", "risk", "confidence", "method")}
         fields["path"] = urlsplit(row["url"]).path
         alerts.append(fields)
+    print(f"ZAP {version} safe, requests {len(coverage)}, alerts {len(alerts)}", file=sys.stderr)
     print(
         json.dumps(
             {
