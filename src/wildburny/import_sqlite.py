@@ -9,7 +9,12 @@ from sqlalchemy.exc import SQLAlchemyError
 from wildburny.database import create_database_engine
 from wildburny.schema import departments, history, requests, users
 
-TABLES = (departments, users, requests, history)
+TABLES = {
+    departments: "SELECT * FROM departments ORDER BY id",
+    users: "SELECT * FROM users ORDER BY id",
+    requests: "SELECT * FROM requests ORDER BY id",
+    history: "SELECT * FROM history ORDER BY id",
+}
 
 
 def import_sqlite(source: Path, engine: Engine) -> dict[str, int]:
@@ -24,8 +29,8 @@ def import_sqlite(source: Path, engine: Engine) -> dict[str, int]:
         conn.exec_driver_sql("LOCK TABLE departments, users, requests, history IN EXCLUSIVE MODE")
         if any(conn.scalar(select(func.count()).select_from(table)) for table in TABLES):
             raise ValueError("Импорт возможен только в пустую базу. Данные сохранены.")
-        for table in TABLES:
-            records = [dict(row) for row in db.execute(f'SELECT * FROM "{table.name}" ORDER BY id')]
+        for table, query in TABLES.items():
+            records = [dict(row) for row in db.execute(query)]
             if records:
                 conn.execute(table.insert(), records)
             saved = conn.execute(select(table).order_by(table.c.id)).mappings().all()
