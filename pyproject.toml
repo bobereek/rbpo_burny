@@ -16,6 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+browser = ["playwright>=1.49,<2"]
 dev = [
     "httpx2>=2,<3",
     "starlette>=1.7,<2",
