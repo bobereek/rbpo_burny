@@ -1,0 +1,13 @@
+app healthy
+db healthy
+uid=70(postgres) gid=70(postgres) groups=70(postgres)
+uid=10001 gid=10001 groups=10001
+  status   | version
+-----------+---------
+ COMPLETED |       4
+(1 row)
+
+ events
+--------
+      4
+(1 row)

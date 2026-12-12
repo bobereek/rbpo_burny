@@ -1,0 +1,20 @@
+{
+  "app": {
+    "image": "sha256:6de30aa56697a2c6c440657390857b7a99e2aded2a8328199fb2630456641dcc linux/arm64",
+    "os": {
+      "Family": "alpine",
+      "Name": "3.25.0"
+    },
+    "components": 66,
+    "signals": []
+  },
+  "db": {
+    "image": "sha256:c815ea40b89e7e14a2b7cdd752e8ec325d2c7369274aee9edd9dfde64b772704 linux/arm64",
+    "os": {
+      "Family": "alpine",
+      "Name": "3.25.0"
+    },
+    "components": 46,
+    "signals": []
+  }
+}
