@@ -65,6 +65,8 @@ jobs:
           done
           curl --fail --silent --show-error "http://127.0.0.1:$WILDBURNY_PORT/health" > ci-results/health.json
           docker compose exec -T -e WILDBURNY_EMPTY_TEST_STAND=1 app python - < tests/compose_smoke.py | tee ci-results/purchase.txt
+      - name: Inspect both container images and export CycloneDX
+        run: ./security/images.sh
       - name: Remove disposable CI containers
         if: always() && hashFiles('.env') != ''
         run: docker compose down --volumes
@@ -73,5 +75,30 @@ jobs:
         with:
           name: wildburny-${{ github.sha }}-${{ github.run_attempt }}
           path: ci-results/
+          if-no-files-found: error
+          retention-days: 30
+
+  security:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.12"
+      - name: Scan tracked files and all reachable commits with redaction
+        run: ./security/history.sh
+      - name: Analyze Python, browser code and both dependency locks
+        run: |
+          python -m pip install -r security/tools.txt
+          ./security/source.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: source-checks-${{ github.sha }}-${{ github.run_attempt }}
+          path: ci-results/security/
           if-no-files-found: error
           retention-days: 30
