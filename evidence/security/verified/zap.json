@@ -1,0 +1,229 @@
+{
+  "zap": "2.17.1",
+  "mode": "safe",
+  "messages": 36,
+  "coverage": [
+    {
+      "role": "public",
+      "method": "GET",
+      "path": "/",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "method": "GET",
+      "path": "/health",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "method": "GET",
+      "path": "/assets/app.js",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "method": "GET",
+      "path": "/assets/ui.css",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "method": "GET",
+      "path": "/api/me",
+      "status": 401
+    },
+    {
+      "role": "public",
+      "method": "POST",
+      "path": "/api/login",
+      "status": 200
+    },
+    {
+      "role": "employee",
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "method": "POST",
+      "path": "/api/login",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200
+    },
+    {
+      "role": "public",
+      "method": "POST",
+      "path": "/api/login",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "GET",
+      "path": "/api/me",
+      "status": 200
+    },
+    {
+      "role": "employee",
+      "method": "POST",
+      "path": "/api/requests",
+      "status": 201
+    },
+    {
+      "role": "employee",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "GET",
+      "path": "/api/requests/f0b052c8-454e-4700-ba64-cf095aaba135",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "POST",
+      "path": "/api/requests/f0b052c8-454e-4700-ba64-cf095aaba135/reject",
+      "status": 200
+    },
+    {
+      "role": "employee",
+      "method": "GET",
+      "path": "/api/requests/f0b052c8-454e-4700-ba64-cf095aaba135",
+      "status": 200
+    },
+    {
+      "role": "employee",
+      "method": "GET",
+      "path": "/api/requests/f0b052c8-454e-4700-ba64-cf095aaba135/history",
+      "status": 200
+    },
+    {
+      "role": "employee",
+      "method": "POST",
+      "path": "/api/requests",
+      "status": 201
+    },
+    {
+      "role": "employee",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "GET",
+      "path": "/api/requests/17a72141-e67c-4ed1-8708-de0776b17ef9",
+      "status": 200
+    },
+    {
+      "role": "manager",
+      "method": "POST",
+      "path": "/api/requests/17a72141-e67c-4ed1-8708-de0776b17ef9/approve",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "GET",
+      "path": "/api/requests",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "POST",
+      "path": "/api/requests/17a72141-e67c-4ed1-8708-de0776b17ef9/order",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "POST",
+      "path": "/api/requests/17a72141-e67c-4ed1-8708-de0776b17ef9/complete",
+      "status": 200
+    },
+    {
+      "role": "buyer",
+      "method": "GET",
+      "path": "/api/requests/17a72141-e67c-4ed1-8708-de0776b17ef9/history",
+      "status": 200
+    },
+    {
+      "role": "employee",
+      "method": "GET",
+      "path": "/api/requests/17a72141-e67c-4ed1-8708-de0776b17ef9",
+      "status": 200
+    }
+  ],
+  "alerts": [
+    {
+      "pluginId": "10109",
+      "alert": "Modern Web Application",
+      "risk": "Informational",
+      "confidence": "Medium",
+      "method": "GET",
+      "path": "/"
+    },
+    {
+      "pluginId": "10111",
+      "alert": "Authentication Request Identified",
+      "risk": "Informational",
+      "confidence": "High",
+      "method": "POST",
+      "path": "/api/login"
+    },
+    {
+      "pluginId": "10111",
+      "alert": "Authentication Request Identified",
+      "risk": "Informational",
+      "confidence": "High",
+      "method": "POST",
+      "path": "/api/login"
+    },
+    {
+      "pluginId": "10112",
+      "alert": "Session Management Response Identified",
+      "risk": "Informational",
+      "confidence": "High",
+      "method": "POST",
+      "path": "/api/login"
+    },
+    {
+      "pluginId": "10111",
+      "alert": "Authentication Request Identified",
+      "risk": "Informational",
+      "confidence": "High",
+      "method": "POST",
+      "path": "/api/login"
+    }
+  ]
+}

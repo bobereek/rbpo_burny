@@ -21,3 +21,4 @@ for service in app db; do
         --input "/data/$service.tar"
     trivy convert --format cyclonedx --output "/reports/$service.cdx.json" "/reports/$service-trivy.json"
 done
+python "$(dirname "$0")/image_report.py" "$out"
