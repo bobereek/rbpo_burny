@@ -64,6 +64,8 @@ jobs:
             docker inspect --format '{{.Name}} {{.Image}}' "$id" >> ci-results/images.txt
           done
           curl --fail --silent --show-error "http://127.0.0.1:$WILDBURNY_PORT/health" > ci-results/health.json
+          docker compose exec -T db sh -ec 'test "$(id -u)" != 0 && ! command -v gosu'
+          docker compose exec -T app sh -ec 'test "$(id -u)" != 0 && ! command -v pip'
           docker compose exec -T -e WILDBURNY_EMPTY_TEST_STAND=1 app python - < tests/compose_smoke.py | tee ci-results/purchase.txt
       - name: Inspect both container images and export CycloneDX
         run: ./security/images.sh

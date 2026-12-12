@@ -6,9 +6,10 @@ test -n "$POSTGRES_PASSWORD"
 if [ "${GITHUB_ACTIONS:-}" = true ]; then
     printf '::add-mask::%s\n' "$POSTGRES_PASSWORD"
 fi
+image=$(docker build -q ./docker)
 db=$(docker run --rm -d -e POSTGRES_PASSWORD -e POSTGRES_USER=wb_test -e POSTGRES_DB=wb_test \
     --tmpfs /var/lib/postgresql/data:rw -p 127.0.0.1::5432 \
-    postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67)
+    -e PGDATA=/var/lib/postgresql/data/test "$image")
 trap 'docker stop "$db" >/dev/null' EXIT
 trap 'exit 1' INT TERM
 attempt=0
