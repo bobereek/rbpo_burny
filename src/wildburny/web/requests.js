@@ -20,6 +20,13 @@ const actions = {
 const date = new Intl.DateTimeFormat("ru", { day: "numeric", month: "short", year: "numeric" });
 const timestamp = new Intl.DateTimeFormat("ru", { dateStyle: "medium", timeStyle: "short" });
 
+export function parseKopecks(value) {
+  const parts = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(value);
+  if (!parts) return null;
+  const amount = Number(parts[1] + (parts[2] || "").padEnd(2, "0"));
+  return Number.isSafeInteger(amount) && amount > 0 ? amount : null;
+}
+
 function money(value) {
   const digits = String(value).padStart(3, "0");
   const fraction = digits.slice(-2);
@@ -61,24 +68,25 @@ function sheet(root, title) {
 function createForm(root, api, saved) {
   const { dialog, content, close } = sheet(root, "Новая заявка");
   const form = el("form", "req-form");
-  function field(label, placeholder, limit) {
-    const wrapper = el("label", "field");
-    const input = el(limit === 2000 ? "textarea" : "input");
+  function field(name, label, placeholder, { multiline, maxLength, inputMode }) {
+    const wrapper = el("label", inputMode ? "field req-number" : "field");
+    const input = el(multiline ? "textarea" : "input");
+    input.name = name;
+    if (inputMode) input.inputMode = inputMode;
     input.required = true;
     input.placeholder = placeholder;
-    if (limit) input.maxLength = limit;
+    if (maxLength) input.maxLength = maxLength;
     input.oninput = () => input.setCustomValidity("");
     wrapper.append(el("span", "", label), input);
     form.append(wrapper);
     return input;
   }
-  const title = field("Название", "Например, офисные кресла", 160);
-  const description = field("Описание", "Характеристики и требования к покупке", 2000);
-  const quantity = field("Количество, шт.", "1");
-  quantity.inputMode = "numeric";
-  const amount = field("Общая сумма, ₽", "12500,00");
-  amount.inputMode = "decimal";
-  const justification = field("Обоснование", "Для чего нужна покупка", 2000);
+  const longText = { multiline: true, maxLength: 2000 };
+  const title = field("title", "Название", "Например, офисные кресла", { maxLength: 160 });
+  const description = field("description", "Описание", "Характеристики и требования к покупке", longText);
+  const quantity = field("quantity", "Количество, шт.", "1", { inputMode: "numeric" });
+  const amount = field("amount_kopecks", "Общая сумма, ₽", "12500,00", { inputMode: "decimal" });
+  const justification = field("justification", "Обоснование", "Для чего нужна покупка", longText);
   const error = el("p", "error");
   error.setAttribute("role", "alert");
   const send = el("button", "btn primary", "Отправить на согласование");
@@ -95,9 +103,8 @@ function createForm(root, api, saved) {
     if (!/^\d+$/.test(quantity.value) || !Number.isSafeInteger(count) || count < 1) {
       quantity.setCustomValidity("Укажите положительное целое количество.");
     }
-    const parts = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(amount.value);
-    const kopecks = parts && Number(parts[1] + (parts[2] || "").padEnd(2, "0"));
-    if (!Number.isSafeInteger(kopecks) || kopecks < 1) {
+    const kopecks = parseKopecks(amount.value);
+    if (kopecks === null) {
       amount.setCustomValidity("Укажите сумму от 0,01 до 90 071 992 547 409,91 ₽.");
     }
     if (!form.reportValidity()) return;
@@ -118,6 +125,18 @@ function createForm(root, api, saved) {
   };
   dialog.showModal();
   title.focus();
+}
+
+export async function readRequest(api, path) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const [row, events] = await Promise.all([api(path), api(path + "/history")]);
+    const last = events.at(-1);
+    if (last && row.version === events.length && last.request_id === row.id
+        && last.to_status === row.status && last.order_number === row.order_number) {
+      return { row, events };
+    }
+  }
+  throw new Error("Заявка изменилась во время загрузки. Обновите заявку.");
 }
 
 function details(row, events, user, submit) {
@@ -160,8 +179,8 @@ export function mountWorkspace(root, { user, api, signal, notify }) {
   const toolbar = el("div", "req-tools");
   const search = el("input");
   search.type = "search";
-  search.placeholder = "Поиск по названию или номеру заказа";
-  search.setAttribute("aria-label", search.placeholder);
+  search.placeholder = "Название или номер заказа";
+  search.setAttribute("aria-label", "Поиск по названию или номеру заказа");
   const box = el("div", "req-search");
   box.append(icon("search"), search);
   const filter = el("select");
@@ -284,7 +303,7 @@ export function mountWorkspace(root, { user, api, signal, notify }) {
       dialog.scrollTop = 0;
       content.replaceChildren(el("p", "muted", "Загружаем заявку…"));
       try {
-        const [row, events] = await Promise.all([api(path), api(path + "/history")]);
+        const { row, events } = await readRequest(api, path);
         if (!dialog.open || signal.aborted) return;
         content.replaceChildren(details(row, events, user, submit));
       } catch (error) {
