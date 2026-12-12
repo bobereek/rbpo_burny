@@ -2,11 +2,11 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import create_engine, select
+from sqlalchemy import select
 
 from wildburny.domain.requests import RequestAction, RequestStatus
 from wildburny.policy import require_action, visible_clause
-from wildburny.schema import departments, metadata, requests, users
+from wildburny.schema import departments, requests, users
 from wildburny.shared import Actor
 
 
@@ -33,10 +33,8 @@ def test_permissions_for_visible_requests(role: str, allowed: set[str]) -> None:
             assert error.value.status_code == 403
 
 
-def test_visibility_across_departments_and_statuses() -> None:
-    engine = create_engine("sqlite://")
-    metadata.create_all(engine)
-    with engine.begin() as db:
+def test_visibility_across_departments_and_statuses(db_engine) -> None:
+    with db_engine.begin() as db:
         db.execute(departments.insert(), [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}])
         for author, department in [(1, 1), (2, 1), (3, 2)]:
             db.execute(

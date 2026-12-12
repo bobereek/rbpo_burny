@@ -1,4 +1,3 @@
-import sqlite3
 from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
@@ -6,7 +5,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine, RowMapping, select, update
-from sqlalchemy.exc import OperationalError
 
 from wildburny.auth import current_user
 from wildburny.domain import (
@@ -18,7 +16,7 @@ from wildburny.domain import (
     RequestStatus,
 )
 from wildburny.policy import require_action, visible_clause
-from wildburny.request_models import RequestView
+from wildburny.request_models import DatabaseText, RequestId, RequestView
 from wildburny.schema import requests
 from wildburny.shared import Actor, append_event
 
@@ -33,11 +31,11 @@ class EmptyBody(BaseModel):
 
 
 class Rejection(EmptyBody):
-    reason: str = Field(max_length=1000)
+    reason: DatabaseText = Field(max_length=1000)
 
 
 class Order(EmptyBody):
-    order_number: str = Field(max_length=128)
+    order_number: DatabaseText = Field(max_length=128)
 
 
 async def empty_body(request: Request, body: EmptyBody | None = None) -> None:
@@ -81,7 +79,6 @@ def apply_command(
     order_number: str = "",
 ) -> RequestView:
     visible = select(requests).where(requests.c.id == request_id, visible_clause(actor))
-    row = None
     try:
         with engine.begin() as conn:
             row = conn.execute(visible).mappings().one_or_none()
@@ -107,30 +104,24 @@ def apply_command(
         raise HTTPException(409, "Conflict") from None
     except InvalidActionData:
         raise HTTPException(422, "Invalid request") from None
-    except OperationalError as error:
-        code = getattr(error.orig, "sqlite_errorcode", 0) & 0xFF
-        if row is not None and code in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
-            with engine.connect() as conn:
-                version = conn.scalar(visible.with_only_columns(requests.c.version))
-            if version is not None and version != row["version"]:
-                raise HTTPException(409, "Conflict") from None
-        raise
 
 
 @router.post("/{request_id}/approve", dependencies=[Depends(empty_body)])
-def approve(request_id: str, request: Request, actor: CurrentUser) -> RequestView:
+def approve(request_id: RequestId, request: Request, actor: CurrentUser) -> RequestView:
     return apply_command(request.app.state.db_engine, actor, request_id, RequestAction.APPROVE)
 
 
 @router.post("/{request_id}/reject")
-def reject(request_id: str, request: Request, actor: CurrentUser, body: Rejection) -> RequestView:
+def reject(
+    request_id: RequestId, request: Request, actor: CurrentUser, body: Rejection
+) -> RequestView:
     return apply_command(
         request.app.state.db_engine, actor, request_id, RequestAction.REJECT, reason=body.reason
     )
 
 
 @router.post("/{request_id}/order")
-def order(request_id: str, request: Request, actor: CurrentUser, body: Order) -> RequestView:
+def order(request_id: RequestId, request: Request, actor: CurrentUser, body: Order) -> RequestView:
     return apply_command(
         request.app.state.db_engine,
         actor,
@@ -141,5 +132,5 @@ def order(request_id: str, request: Request, actor: CurrentUser, body: Order) ->
 
 
 @router.post("/{request_id}/complete", dependencies=[Depends(empty_body)])
-def complete(request_id: str, request: Request, actor: CurrentUser) -> RequestView:
+def complete(request_id: RequestId, request: Request, actor: CurrentUser) -> RequestView:
     return apply_command(request.app.state.db_engine, actor, request_id, RequestAction.COMPLETE)

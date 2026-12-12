@@ -1,4 +1,5 @@
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Column,
     ForeignKey,
@@ -36,8 +37,8 @@ requests = Table(
     Column("id", String, primary_key=True),
     Column("title", String, nullable=False),
     Column("description", String, nullable=False),
-    Column("quantity", Integer, nullable=False),
-    Column("amount_kopecks", Integer, nullable=False),
+    Column("quantity", BigInteger, nullable=False),
+    Column("amount_kopecks", BigInteger, nullable=False),
     Column("justification", String, nullable=False),
     Column("author_id", ForeignKey("users.id"), nullable=False),
     Column("department_id", ForeignKey("departments.id"), nullable=False),
@@ -45,7 +46,10 @@ requests = Table(
     Column("order_number", String),
     Column("version", Integer, nullable=False, default=1),
     Column("created_at", String, nullable=False),
-    CheckConstraint("quantity > 0 AND amount_kopecks > 0 AND version > 0"),
+    CheckConstraint(
+        "quantity BETWEEN 1 AND 9007199254740991 "
+        "AND amount_kopecks BETWEEN 1 AND 9007199254740991 AND version > 0"
+    ),
     CheckConstraint("status IN ('SUBMITTED','APPROVED','REJECTED','ORDERED','COMPLETED')"),
     CheckConstraint("(status IN ('ORDERED','COMPLETED')) = (order_number IS NOT NULL)"),
     Index("ix_requests_author", "author_id", "created_at"),

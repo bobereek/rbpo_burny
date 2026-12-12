@@ -1,6 +1,5 @@
 import logging
 from collections.abc import Iterator
-from pathlib import Path
 from secrets import token_hex
 from time import time
 
@@ -29,8 +28,8 @@ def password_hash() -> str:
 
 
 @pytest.fixture
-def client(tmp_path: Path, password_hash: str) -> Iterator[TestClient]:
-    app = create_app(database_path=tmp_path / "auth.sqlite3", jwt_secret=SECRET)
+def client(database_url, password_hash: str) -> Iterator[TestClient]:
+    app = create_app(database_url=database_url, jwt_secret=SECRET)
     with TestClient(app) as client:
         with app.state.db_engine.begin() as connection:
             connection.execute(
@@ -159,3 +158,9 @@ def test_embedded_permissions_are_ignored(client: TestClient) -> None:
     payload = claims() | {"role": "buyer", "department_id": 2}
     token = jwt.encode(payload, SECRET, algorithm="HS256")
     assert client.get("/api/me", headers=bearer(token)).json() == USER
+
+
+def test_null_byte_in_username(client):
+    response = client.post("/api/login", json={"username": "a\x00b", "password": PASSWORD})
+    assert response.status_code == 422
+    assert response.json() == {"detail": "Invalid request"}

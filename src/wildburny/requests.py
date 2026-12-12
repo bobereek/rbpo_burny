@@ -8,7 +8,7 @@ from sqlalchemy import Connection, select
 from wildburny.auth import current_user
 from wildburny.domain import PurchaseRequest, RequestAction
 from wildburny.policy import require_action, visible_clause
-from wildburny.request_models import CreateRequest, EventView, RequestView
+from wildburny.request_models import CreateRequest, EventView, RequestId, RequestView
 from wildburny.schema import history, requests
 from wildburny.shared import Actor, append_event
 
@@ -61,13 +61,13 @@ def _visible_request(conn: Connection, actor: Actor, request_id: str) -> Request
 
 
 @router.get("/{request_id}")
-def get_request(request: Request, request_id: str, actor: CurrentUser) -> RequestView:
+def get_request(request: Request, request_id: RequestId, actor: CurrentUser) -> RequestView:
     with request.app.state.db_engine.connect() as conn:
         return _visible_request(conn, actor, request_id)
 
 
 @router.get("/{request_id}/history")
-def get_history(request: Request, request_id: str, actor: CurrentUser) -> list[EventView]:
+def get_history(request: Request, request_id: RequestId, actor: CurrentUser) -> list[EventView]:
     with request.app.state.db_engine.connect() as conn:
         purchase = _visible_request(conn, actor, request_id)
         query = select(history).where(history.c.request_id == purchase.id).order_by(history.c.id)

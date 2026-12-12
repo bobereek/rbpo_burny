@@ -1,26 +1,26 @@
 import os
-import sqlite3
-from pathlib import Path
 
-from sqlalchemy import URL, Engine, create_engine, event
-
-
-def resolve_database_path(database_path: str | Path | None = None) -> Path:
-    if database_path is None:
-        database_path = os.environ.get("WILDBURNY_DB_PATH", "var/wildburny.sqlite3")
-    return Path(database_path).expanduser().resolve()
+from sqlalchemy import URL, Engine, create_engine, make_url
+from sqlalchemy.exc import ArgumentError
 
 
-def create_database_engine(database_path: Path) -> Engine:
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(
-        URL.create("sqlite", database=str(database_path)),
-        connect_args={"check_same_thread": False},
+def resolve_database_url(database_url: str | URL | None = None) -> URL:
+    if database_url is None:
+        database_url = os.getenv("WILDBURNY_DATABASE_URL")
+    error = "WILDBURNY_DATABASE_URL must specify a postgresql+psycopg database"
+    try:
+        url = make_url(database_url)
+    except (ArgumentError, ValueError):
+        raise ValueError(error) from None
+    if url.drivername != "postgresql+psycopg" or not url.database:
+        raise ValueError(error)
+    return url
+
+
+def create_database_engine(database_url: str | URL | None = None) -> Engine:
+    return create_engine(
+        resolve_database_url(database_url),
         hide_parameters=True,
+        pool_pre_ping=True,
+        isolation_level="READ COMMITTED",
     )
-
-    @event.listens_for(engine, "connect")
-    def enable_foreign_keys(connection: sqlite3.Connection, _record: object) -> None:
-        connection.execute("PRAGMA foreign_keys = ON")
-
-    return engine

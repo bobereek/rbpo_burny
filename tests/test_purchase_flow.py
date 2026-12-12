@@ -21,8 +21,8 @@ CONTENTS = {
 
 
 @pytest.fixture
-def accounts(tmp_path):
-    app = create_app(database_path=tmp_path / "roles.sqlite3", jwt_secret=token_hex(48))
+def accounts(database_url):
+    app = create_app(database_url=database_url, jwt_secret=token_hex(48))
     with TestClient(app) as client:
         credentials = {}
         with app.state.db_engine.begin() as conn:

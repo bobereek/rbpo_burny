@@ -22,12 +22,11 @@ BODY = {
 URL = "/api/requests"
 
 
-def test_submit_and_read_after_restart_with_real_tokens(tmp_path, monkeypatch):
+def test_submit_and_read_after_restart_with_real_tokens(database_url, monkeypatch):
     secret = token_hex(32)
     password = token_hex(24)
     monkeypatch.setenv("WILDBURNY_JWT_SECRET", secret)
-    path = tmp_path / "restart.sqlite3"
-    app = create_app(database_path=path)
+    app = create_app(database_url=database_url)
     with TestClient(app) as client:
         with app.state.db_engine.begin() as conn:
             conn.execute(departments.insert().values(id=1, name="Архив"))
@@ -50,7 +49,7 @@ def test_submit_and_read_after_restart_with_real_tokens(tmp_path, monkeypatch):
         assert created["author_id"] == 1
         assert created["department_id"] == 1
 
-    with TestClient(create_app(database_path=path)) as client:
+    with TestClient(create_app(database_url=database_url)) as client:
         uri = f"{URL}/{created['id']}"
         assert client.get(uri, headers=headers).json() == created
         assert client.get(URL, headers=headers).json() == [created]
@@ -89,8 +88,8 @@ def test_submit_and_read_after_restart_with_real_tokens(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize("after_event", [False, True])
-def test_failure_at_submission_is_sanitized_and_rolled_back(tmp_path, monkeypatch, after_event):
-    app = create_app(database_path=tmp_path / "rollback.sqlite3")
+def test_failure_at_submission_is_sanitized_and_rolled_back(database_url, monkeypatch, after_event):
+    app = create_app(database_url=database_url)
     app.dependency_overrides[current_user] = lambda: Actor(
         1, "employee", "Сотрудник", "employee", 1
     )

@@ -11,8 +11,8 @@ ORIGIN = "http://wildburny.test"
 
 
 @pytest.fixture(params=[375, 1366], ids=["mobile", "desktop"])
-def workspace(tmp_path, request):
-    app = create_app(database_path=tmp_path / "browser.sqlite3", jwt_secret=token_hex(32))
+def workspace(database_url, request):
+    app = create_app(database_url=database_url, jwt_secret=token_hex(32))
     passwords = {role: token_hex(24) for role in ("employee", "manager", "buyer")}
     with TestClient(app) as client, sync_playwright() as runtime:
         seed(app.state.db_engine, passwords)

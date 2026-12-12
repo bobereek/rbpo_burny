@@ -1,18 +1,20 @@
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from wildburny.domain import RequestAction, RequestStatus
 
+DatabaseText = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
+RequestId = Annotated[DatabaseText, StringConstraints(max_length=36)]
 PositiveInteger = Annotated[int, Field(gt=0, le=2**53 - 1)]
 
 
 class RequestContent(BaseModel):
-    title: str = Field(max_length=160)
-    description: str = Field(max_length=2000)
+    title: DatabaseText = Field(max_length=160)
+    description: DatabaseText = Field(max_length=2000)
     quantity: PositiveInteger
     amount_kopecks: PositiveInteger
-    justification: str = Field(max_length=2000)
+    justification: DatabaseText = Field(max_length=2000)
 
 
 class CreateRequest(RequestContent):

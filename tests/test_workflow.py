@@ -1,7 +1,6 @@
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
 from pathlib import Path
@@ -16,9 +15,8 @@ from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from wildburny import workflow
 from wildburny.auth import current_user
-from wildburny.database import create_database_engine
 from wildburny.domain import PurchaseRequest, RequestAction
-from wildburny.schema import departments, history, metadata, requests, users
+from wildburny.schema import departments, history, requests, users
 from wildburny.shared import Actor, append_event
 
 REQUEST_ID = "11111111-1111-4111-8111-111111111111"
@@ -29,14 +27,12 @@ OTHER_MANAGER = Actor(4, "other", "Other manager", "manager", 2)
 
 
 @pytest.fixture
-def engine(tmp_path: Path) -> Iterator[Engine]:
-    engine = create_database_engine(tmp_path / "workflow.sqlite3")
-    metadata.create_all(engine)
+def engine(db_engine: Engine) -> Engine:
     now = datetime.now(UTC)
     _, submitted = PurchaseRequest.submit(
         request_id=UUID(REQUEST_ID), author_id=EMPLOYEE.id, department_id=1, occurred_at=now
     )
-    with engine.begin() as conn:
+    with db_engine.begin() as conn:
         conn.execute(departments.insert(), [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}])
         for actor in (EMPLOYEE, MANAGER, BUYER, OTHER_MANAGER):
             conn.execute(
@@ -65,8 +61,7 @@ def engine(tmp_path: Path) -> Iterator[Engine]:
             )
         )
         append_event(conn, submitted)
-    yield engine
-    engine.dispose()
+    return db_engine
 
 
 def snapshot(engine: Engine) -> tuple[dict, list[dict]]:
@@ -178,11 +173,10 @@ def test_process_exit_after_update_leaves_no_partial_order(engine):
     before, previous_events = snapshot(engine)
     child = """
 import os
-import sys
-from pathlib import Path
 
 from sqlalchemy import select
-from test_workflow import create_database_engine, order, requests, workflow
+from wildburny.database import create_database_engine
+from test_workflow import order, requests, workflow
 
 def stop_before_history(conn, transition):
     state = select(requests.c.status, requests.c.order_number, requests.c.version)
@@ -190,13 +184,17 @@ def stop_before_history(conn, transition):
     os._exit(73)
 
 workflow.append_event = stop_before_history
-order(create_database_engine(Path(sys.argv[1])))
+order(create_database_engine())
 """
     tests = Path(__file__).resolve().parent
     result = subprocess.run(
-        [sys.executable, "-B", "-c", child, engine.url.database],
+        [sys.executable, "-B", "-c", child],
         cwd=tests,
-        env={**os.environ, "PYTHONPATH": str(tests.parent / "src")},
+        env={
+            **os.environ,
+            "PYTHONPATH": str(tests.parent / "src"),
+            "WILDBURNY_DATABASE_URL": engine.url.render_as_string(hide_password=False),
+        },
         capture_output=True,
         text=True,
         timeout=10,
@@ -266,14 +264,15 @@ def test_only_one_command_can_commit_the_same_version(engine, ordering):
 def test_database_lock_without_changed_version_is_not_a_conflict(engine):
     before = snapshot(engine)
 
-    @event.listens_for(engine, "connect")
-    def no_wait(dbapi_connection, connection_record):
-        dbapi_connection.execute("PRAGMA busy_timeout = 0")
+    @event.listens_for(engine, "begin")
+    def limit_wait(conn):
+        conn.exec_driver_sql("SET LOCAL lock_timeout = '100ms'")
 
-    with engine.connect() as writer:
-        writer.exec_driver_sql("BEGIN IMMEDIATE")
-        with pytest.raises(OperationalError):
+    with engine.begin() as writer:
+        writer.execute(select(requests.c.id).with_for_update())
+        with pytest.raises(OperationalError) as error:
             approve(engine)
+        assert error.value.orig.sqlstate == "55P03"
     assert snapshot(engine) == before
 
 
@@ -305,6 +304,7 @@ def test_only_command_fields_are_accepted(client, engine, command, actor, payloa
     client.app.state.actor = actor
     original = snapshot(engine)
     route = f"/api/requests/{REQUEST_ID}/{command}"
+    assert client.post(f"/api/requests/bad%00id/{command}", json=payload).status_code == 422
     for field in (
         "author_id",
         "department_id",
@@ -322,7 +322,7 @@ def test_only_command_fields_are_accepted(client, engine, command, actor, payloa
     )
     if payload:
         field = next(iter(payload))
-        for bad in (None, False, 2, "  ", "", "x" * 1001):
+        for bad in (None, False, 2, "a\x00b", "  ", "", "x" * 1001):
             assert client.post(route, json={field: bad}).status_code == 422
         assert client.post(route).status_code == 422
     assert snapshot(engine) == original

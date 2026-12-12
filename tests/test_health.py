@@ -1,125 +1,63 @@
-import sqlite3
-from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import inspect
 from sqlalchemy.exc import SQLAlchemyError
 
+from wildburny.database import resolve_database_url
 from wildburny.main import create_app
+from wildburny.schema import metadata
 
 
-@pytest.fixture(autouse=True)
-def isolate_database_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("WILDBURNY_DB_PATH", raising=False)
+@pytest.mark.parametrize(
+    "value",
+    [
+        None,
+        "",
+        "sqlite://",
+        "postgresql://host/db",
+        "postgresql+psycopg://user:secret@host:invalid/db",
+        "postgresql+psycopg://host/",
+    ],
+)
+def test_missing_or_invalid_url(monkeypatch, value):
+    monkeypatch.delenv("WILDBURNY_DATABASE_URL", raising=False)
+    with pytest.raises(ValueError, match="WILDBURNY_DATABASE_URL") as error:
+        create_app(database_url=value)
+    assert "secret" not in str(error.value)
 
 
-@pytest.mark.parametrize("as_string", [False, True])
-def test_health_initializes_schema_during_startup(tmp_path: Path, as_string: bool) -> None:
-    database_path = tmp_path / "nested" / "data" / "wildburny.sqlite3"
-    app = create_app(database_path=str(database_path) if as_string else database_path)
-
-    assert not database_path.parent.exists()
-
-    with TestClient(app) as client:
-        response = client.get("/health")
-
-        assert response.status_code == 200
-        assert response.json() == {"status": "ok"}
-        assert database_path.is_file()
-        with sqlite3.connect(database_path) as connection:
-            tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-            assert {row[0] for row in tables} == {"departments", "users", "requests", "history"}
-        with app.state.db_engine.connect() as database:
-            assert database.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
-
-
-def test_default_database_path_is_relative_to_working_directory(tmp_path: Path) -> None:
+def test_health_uses_configured_database(database_url, monkeypatch):
+    monkeypatch.setenv("WILDBURNY_DATABASE_URL", database_url.render_as_string(hide_password=False))
     app = create_app()
-    database_path = tmp_path / "var" / "wildburny.sqlite3"
-
-    assert not database_path.parent.exists()
     with TestClient(app) as client:
-        assert client.get("/health").status_code == 200
-        assert database_path.is_file()
+        assert client.get("/health").json() == {"status": "ok"}
+        tables = inspect(app.state.db_engine).get_table_names()
+        assert set(metadata.tables).union({"alembic_version"}) <= set(tables)
 
 
-def test_database_path_can_be_configured_by_environment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    database_path = tmp_path / "configured" / "app.sqlite3"
-    monkeypatch.setenv("WILDBURNY_DB_PATH", str(database_path))
-
-    with TestClient(create_app()) as client:
-        assert client.get("/health").status_code == 200
-        assert database_path.is_file()
-        assert not (tmp_path / "var").exists()
+def test_explicit_url_overrides_environment(database_url, monkeypatch):
+    monkeypatch.setenv("WILDBURNY_DATABASE_URL", "invalid")
+    assert resolve_database_url(database_url) == database_url
 
 
-def test_explicit_database_path_overrides_environment(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    environment_path = tmp_path / "environment" / "app.sqlite3"
-    explicit_path = tmp_path / "explicit" / "app.sqlite3"
-    monkeypatch.setenv("WILDBURNY_DB_PATH", str(environment_path))
-
-    with TestClient(create_app(database_path=explicit_path)) as client:
-        assert client.get("/health").status_code == 200
-        assert explicit_path.is_file()
-        assert not environment_path.parent.exists()
-
-
-def test_existing_database_is_preserved_across_restarts(tmp_path: Path) -> None:
-    database_path = tmp_path / "existing.sqlite3"
-    with sqlite3.connect(database_path) as connection:
-        connection.execute("CREATE TABLE sentinel (value TEXT NOT NULL)")
-        connection.execute("INSERT INTO sentinel VALUES (?)", ("keep this value",))
-
-    for _ in range(2):
-        with TestClient(create_app(database_path=database_path)) as client:
-            assert client.get("/health").status_code == 200
-        with sqlite3.connect(database_path) as connection:
-            assert connection.execute("SELECT value FROM sentinel").fetchall() == [
-                ("keep this value",)
-            ]
-
-
-def test_startup_fails_when_database_path_is_a_directory(tmp_path: Path) -> None:
-    app = create_app(database_path=tmp_path)
-
-    with pytest.raises(SQLAlchemyError), TestClient(app):
-        pytest.fail("Application startup must fail when SQLite cannot open the database")
-
-
-def test_startup_rejects_a_corrupt_database(tmp_path: Path) -> None:
-    database_path = tmp_path / "corrupt.sqlite3"
-    database_path.write_bytes(b"not a SQLite database" * 100)
-
-    with pytest.raises(SQLAlchemyError), TestClient(create_app(database_path=database_path)):
-        pytest.fail("Application must not start with an unreadable database")
-
-
-def test_health_detects_database_corruption_after_startup(tmp_path: Path) -> None:
-    database_path = tmp_path / "corrupt-later.sqlite3"
-
-    with TestClient(create_app(database_path=database_path)) as client:
-        assert client.get("/health").status_code == 200
-        database_path.write_bytes(b"not a SQLite database" * 100)
-
+def test_api_does_not_initialize_missing_schema(empty_database_url):
+    app = create_app(database_url=empty_database_url)
+    with TestClient(app) as client:
         response = client.get("/health")
-
         assert response.status_code == 503
         assert response.json() == {"detail": "Service unavailable"}
+        assert inspect(app.state.db_engine).get_table_names() == []
 
 
 def test_health_returns_sanitized_error_and_recovers(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    database_url, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    app = create_app(database_path=tmp_path / "health.sqlite3")
+    app = create_app(database_url=database_url)
 
     def unavailable_connection():
-        raise SQLAlchemyError("private connection details: /secret/path/database.sqlite3")
+        raise SQLAlchemyError("private connection details: host and password")
 
     with TestClient(app) as client:
         with monkeypatch.context() as database_failure:
@@ -132,9 +70,9 @@ def test_health_returns_sanitized_error_and_recovers(
 
 
 def test_database_engine_is_disposed_on_shutdown(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    database_url, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    app = create_app(database_path=tmp_path / "shutdown.sqlite3")
+    app = create_app(database_url=database_url)
 
     with TestClient(app) as client:
         dispose = Mock(wraps=app.state.db_engine.dispose)

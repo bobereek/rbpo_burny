@@ -9,9 +9,9 @@ from wildburny.schema import departments, users
 from wildburny.seed import ACCOUNTS, seed
 
 
-def test_seeded_accounts_survive_restart_and_cannot_be_overwritten(tmp_path):
+def test_seeded_accounts_survive_restart_and_cannot_be_overwritten(database_url):
     credentials = {role: token_hex(16) for role, _, _ in ACCOUNTS}
-    app = create_app(database_path=tmp_path / "demo.sqlite3", jwt_secret=token_hex(32))
+    app = create_app(database_url=database_url, jwt_secret=token_hex(32))
     with TestClient(app):
         engine = app.state.db_engine
         with pytest.raises(ValueError):

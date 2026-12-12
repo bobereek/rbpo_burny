@@ -7,24 +7,21 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
-from sqlalchemy import text
+from sqlalchemy import URL, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from wildburny import auth, requests, workflow
-from wildburny.database import create_database_engine, resolve_database_path
-from wildburny.schema import metadata
+from wildburny.database import create_database_engine, resolve_database_url
+from wildburny.schema import requests as purchase_requests
 
 
-def create_app(
-    *, database_path: str | Path | None = None, jwt_secret: str | None = None
-) -> FastAPI:
-    path = resolve_database_path(database_path)
+def create_app(*, database_url: str | URL | None = None, jwt_secret: str | None = None) -> FastAPI:
+    url = resolve_database_url(database_url)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        engine = create_database_engine(path)
+        engine = create_database_engine(url)
         try:
-            metadata.create_all(engine)
             app.state.db_engine = engine
             yield
         finally:
@@ -70,7 +67,7 @@ def create_app(
     @app.get("/health")
     def health(request: Request) -> dict[str, str]:
         with request.app.state.db_engine.connect() as connection:
-            connection.execute(text("SELECT name FROM sqlite_master LIMIT 1"))
+            connection.execute(select(purchase_requests).limit(0))
         return {"status": "ok"}
 
     return app

@@ -7,9 +7,8 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from wildburny.auth import current_user
-from wildburny.database import create_database_engine
 from wildburny.requests import router
-from wildburny.schema import departments, history, metadata, requests, users
+from wildburny.schema import departments, history, requests, users
 from wildburny.shared import Actor
 
 EMPLOYEE = Actor(1, "alice", "Alice", "employee", 1)
@@ -28,13 +27,11 @@ BODY = {
 
 
 @pytest.fixture
-def client(tmp_path):
+def client(db_engine):
     app = FastAPI()
     app.include_router(router)
-    engine = create_database_engine(tmp_path / "test.sqlite")
-    app.state.db_engine = engine
-    metadata.create_all(engine)
-    with engine.begin() as conn:
+    app.state.db_engine = db_engine
+    with db_engine.begin() as conn:
         conn.execute(departments.insert(), [{"id": 1, "name": "A"}, {"id": 2, "name": "B"}])
         for actor in (EMPLOYEE, COLLEAGUE, OTHER, MANAGER, BUYER):
             conn.execute(
@@ -51,7 +48,6 @@ def client(tmp_path):
     app.dependency_overrides[current_user] = lambda: app.state.actor
     with TestClient(app) as session:
         yield session
-    engine.dispose()
 
 
 def assert_empty(client):
@@ -108,7 +104,7 @@ def test_invalid_number(client, field, value):
 
 
 @pytest.mark.parametrize("field", ["title", "description", "justification"])
-@pytest.mark.parametrize("value", [None, 42, False, "", " \n\t "])
+@pytest.mark.parametrize("value", [None, 42, False, "", "a\x00b", " \n\t "])
 def test_invalid_text(client, field, value):
     assert client.post(URL, json={**BODY, field: value}).status_code == 422
     assert_empty(client)
@@ -178,3 +174,16 @@ def test_visibility(client):
                     missing = client.get(f"{URL}/{uuid4()}{suffix}")
                     assert hidden.status_code == missing.status_code == 404
                     assert hidden.json() == missing.json()
+
+
+def test_safe_integer_limit_round_trip(client):
+    body = {**BODY, "quantity": 2**53 - 1, "amount_kopecks": 2**53 - 1}
+    created = client.post(URL, json=body)
+    assert created.status_code == 201
+    result = client.get(f"{URL}/{created.json()['id']}").json()
+    assert result["quantity"] == result["amount_kopecks"] == 2**53 - 1
+
+
+def test_invalid_request_id(client):
+    for suffix in ("", "/history"):
+        assert client.get(f"{URL}/bad%00id{suffix}").status_code == 422

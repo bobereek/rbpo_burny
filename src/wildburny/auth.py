@@ -9,6 +9,7 @@ from pwdlib.exceptions import HashVerificationError, UnknownHashError
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy import select
 
+from wildburny.request_models import DatabaseText
 from wildburny.schema import users
 from wildburny.shared import Actor
 
@@ -30,7 +31,7 @@ _actor_columns = (
 class Login(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    username: str = Field(min_length=1, max_length=128)
+    username: DatabaseText = Field(min_length=1, max_length=128)
     password: SecretStr = Field(min_length=1, max_length=1024)
 
 

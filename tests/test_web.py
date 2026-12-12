@@ -1,5 +1,4 @@
 from html.parser import HTMLParser
-from pathlib import Path
 from secrets import token_hex
 
 from fastapi.testclient import TestClient
@@ -18,11 +17,9 @@ class Assets(HTMLParser):
             self.paths.append(attributes["href" if tag == "link" else "src"])
 
 
-def test_frontend_is_self_contained_and_does_not_expose_server_files(tmp_path: Path):
+def test_frontend_is_self_contained_and_does_not_expose_server_files(database_url):
     secret = token_hex(32)
-    with TestClient(
-        create_app(database_path=tmp_path / "web.sqlite3", jwt_secret=secret)
-    ) as client:
+    with TestClient(create_app(database_url=database_url, jwt_secret=secret)) as client:
         page = client.get("/")
         assert page.status_code == 200
         assert page.headers["content-type"].startswith("text/html")
@@ -47,12 +44,12 @@ def test_frontend_is_self_contained_and_does_not_expose_server_files(tmp_path: P
             assert asset.status_code == 200, path
             assert secret not in asset.text
             assert asset.headers["x-content-type-options"] == "nosniff"
-        for path in ("/assets/main.py", "/assets/var/web.sqlite3", "/assets/pyproject.toml"):
+        for path in ("/assets/main.py", "/assets/.env", "/assets/pyproject.toml"):
             assert client.get(path).status_code == 404
 
 
-def test_private_responses_are_not_cacheable(tmp_path: Path):
-    with TestClient(create_app(database_path=tmp_path / "demo.sqlite3")) as client:
+def test_private_responses_are_not_cacheable(database_url):
+    with TestClient(create_app(database_url=database_url)) as client:
         for path in ("/api/me", "/api/requests"):
             denied = client.get(path)
             assert denied.status_code == 401
