@@ -85,3 +85,6 @@ var/
 
 .env
 .env.*
+
+ci-results/
+dist/
