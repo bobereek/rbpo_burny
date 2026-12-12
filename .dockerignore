@@ -1,0 +1,11 @@
+**
+!requirements.lock
+!pyproject.toml
+!src/wildburny/*.py
+!src/wildburny/domain/*.py
+!src/wildburny/migrations/*.py
+!src/wildburny/migrations/versions/*.py
+!src/wildburny/web/*.html
+!src/wildburny/web/*.css
+!src/wildburny/web/*.js
+!src/wildburny/web/*.svg

@@ -1,0 +1,38 @@
+services:
+  db:
+    image: postgres:17-alpine@sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: wildburny
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      WILDBURNY_DB_PASSWORD: ${WILDBURNY_DB_PASSWORD:?WILDBURNY_DB_PASSWORD is required}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/init.sql:/docker-entrypoint-initdb.d/01-wildburny.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "wildburny"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      WILDBURNY_DATABASE_URL: postgresql+psycopg://wildburny:${WILDBURNY_DB_PASSWORD:?WILDBURNY_DB_PASSWORD is required}@db:5432/wildburny
+      WILDBURNY_JWT_SECRET: ${WILDBURNY_JWT_SECRET:?WILDBURNY_JWT_SECRET is required}
+    ports:
+      - "127.0.0.1:${WILDBURNY_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+volumes:
+  pgdata:
