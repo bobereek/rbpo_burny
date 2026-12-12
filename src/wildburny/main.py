@@ -9,6 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from wildburny import auth
 from wildburny.database import create_database_engine, resolve_database_path
 from wildburny.schema import metadata
 
@@ -38,6 +39,8 @@ def create_app(
     @app.exception_handler(SQLAlchemyError)
     async def database_unavailable(_request: Request, _exc: SQLAlchemyError) -> JSONResponse:
         return JSONResponse({"detail": "Service unavailable"}, status_code=503)
+
+    app.include_router(auth.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str]:
