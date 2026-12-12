@@ -1,0 +1,32 @@
+.workflow {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.workflow .field > span {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.workflow small {
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.workflow-actions .btn {
+  flex: 1 1 auto;
+}
+
+.workflow[aria-busy] .btn {
+  cursor: wait;
+}
