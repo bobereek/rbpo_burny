@@ -1,0 +1,27 @@
+rules:
+  - id: wildburny-dom-html
+    languages: [javascript]
+    message: Check direct HTML insertion instead of text nodes.
+    severity: WARNING
+    pattern-either:
+      - pattern: $E.innerHTML = $VALUE
+      - pattern: $E.outerHTML = $VALUE
+      - pattern: $E.insertAdjacentHTML(...)
+      - pattern: document.write(...)
+  - id: wildburny-browser-storage
+    languages: [javascript]
+    message: Verify that session data is never persisted in browser storage.
+    severity: WARNING
+    pattern-either:
+      - pattern: localStorage.setItem(...)
+      - pattern: sessionStorage.setItem(...)
+      - pattern: window.localStorage.setItem(...)
+      - pattern: window.sessionStorage.setItem(...)
+      - pattern: document.cookie = $V
+  - id: wildburny-script-evaluation
+    languages: [javascript]
+    message: Review dynamic code evaluation in the browser.
+    severity: WARNING
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
