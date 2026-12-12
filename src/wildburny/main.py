@@ -9,7 +9,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
-from wildburny import auth, requests
+from wildburny import auth, requests, workflow
 from wildburny.database import create_database_engine, resolve_database_path
 from wildburny.schema import metadata
 
@@ -42,6 +42,7 @@ def create_app(
 
     app.include_router(auth.router)
     app.include_router(requests.router)
+    app.include_router(workflow.router)
 
     @app.get("/health")
     def health(request: Request) -> dict[str, str]:
