@@ -1,0 +1,123 @@
+58fc9d5f025870ed30ea522f5400ac422443b429
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094
+GitHub Actions, main, ubuntu-24.04, success
+Выдержки из журналов и контрольные суммы архивов. Время в UTC.
+
+verify (success)
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094/job/150827475271
+2026-12-12T22:33:28.8055778Z No broken requirements found.
+2026-12-12T22:33:29.1055347Z All checks passed!
+2026-12-12T22:33:29.1381567Z 43 files already formatted
+2026-12-12T22:33:58.7249655Z 357 passed in 19.85s
+2026-12-12T22:34:33.4318980Z 2 passed in 6.36s
+2026-12-12T22:35:01.7615389Z app healthy
+2026-12-12T22:35:01.7615796Z db healthy
+2026-12-12T22:35:03.5996357Z Non-root API, restricted PostgreSQL role and purchase history OK
+2026-12-12T22:35:20.2516381Z app sha256:02b8edc1115deb943db20c98d660307065769a90543654083f067b6dc2495442 linux/amd64 components 66 signals 0
+2026-12-12T22:35:20.2518061Z db sha256:198b8e6d2e20ee88d2d212d2d4c0c5bd2a9825f0e1152ed884fc7faa97cb25ff linux/amd64 components 46 signals 0
+wildburny-58fc9d5f025870ed30ea522f5400ac422443b429-1
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094/artifacts/16643130470
+sha256:6474931ec493c588c6546d2f81728d3110ad8cbedd9e38273bb041e6c73c742f
+Хранится до 2027-01-11T22:35:21Z
+
+security (success)
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094/job/150827475455
+2026-12-12T22:33:16.3068249Z 10:33PM INF 48 commits scanned.
+2026-12-12T22:33:16.3069035Z 10:33PM INF no leaks found
+2026-12-12T22:33:16.4049890Z Gitleaks signals: 0
+2026-12-12T22:33:16.8064937Z 10:33PM INF no leaks found
+2026-12-12T22:33:16.8682714Z Gitleaks signals: 0
+2026-12-12T22:33:39.3254514Z Files checked 18 signals 0
+2026-12-12T22:33:39.3254931Z Files checked 6 signals 0
+2026-12-12T22:33:41.2369719Z requirements.json packages 26 signals 0
+2026-12-12T22:33:41.8009300Z requirements-dev.json packages 37 signals 0
+source-checks-58fc9d5f025870ed30ea522f5400ac422443b429-1
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094/artifacts/16642328928
+sha256:16970d1e474c7a31121e4ef8aed0ca98311f1e5c235b10d443cded053d3f1f24
+Хранится до 2027-01-11T22:33:41Z
+
+passive (success)
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094/job/150827475549
+2026-12-12T22:34:14.0767178Z ZAP 2.17.1 safe, requests 30, alerts 5
+passive-58fc9d5f025870ed30ea522f5400ac422443b429-1
+https://github.com/bobereek/rbpo_burny/actions/runs/49034954094/artifacts/16643240060
+sha256:6d0c8f9ecfe1352e8d5b9fcc15e37f91fd912644081be84e1dcc73332f79630b
+Хранится до 2027-01-11T22:34:15Z
+
+Локальный прогон 58fc9d5, macOS ARM64, Python 3.12.9, Node.js 23.10.0, Docker Desktop
+Пустая временная PostgreSQL, отдельные схемы для тестов. Выбраны строки по ключевым сценариям.
+
+./test.sh -v
+tests/test_auth.py::test_login_and_current_user PASSED                   [ 63%]
+tests/test_auth.py::test_wrong_login_and_wrong_password_are_indistinguishable PASSED [ 63%]
+tests/test_auth.py::test_login_rejects_extra_fields_without_echoing_input PASSED [ 64%]
+tests/test_auth.py::test_embedded_permissions_are_ignored PASSED         [ 69%]
+tests/test_migration.py::test_migration_matches_models_and_is_repeatable PASSED [ 73%]
+tests/test_migration.py::test_import_matches_source_resets_sequences_and_refuses_overwrite PASSED [ 73%]
+tests/test_migration.py::test_incomplete_history_rolls_back_whole_import PASSED [ 73%]
+tests/test_purchase_flow.py::test_access_and_history_at_every_step_in_two_departments PASSED [ 75%]
+tests/test_purchase_flow.py::test_all_commands_require_a_valid_account PASSED [ 75%]
+tests/test_purchase_flow.py::test_existing_token_follows_department_and_role_changes PASSED [ 76%]
+tests/test_request_api.py::test_submit_and_read_after_restart_with_real_tokens PASSED [ 76%]
+tests/test_request_api.py::test_failure_at_submission_is_sanitized_and_rolled_back[False] PASSED [ 76%]
+tests/test_request_api.py::test_failure_at_submission_is_sanitized_and_rolled_back[True] PASSED [ 77%]
+tests/test_requests.py::test_submit PASSED                               [ 77%]
+tests/test_requests.py::test_extra_field[extra0] PASSED                  [ 89%]
+tests/test_requests.py::test_extra_field[extra1] PASSED                  [ 89%]
+tests/test_requests.py::test_extra_field[extra2] PASSED                  [ 89%]
+tests/test_requests.py::test_extra_field[extra3] PASSED                  [ 90%]
+tests/test_requests.py::test_extra_field[extra4] PASSED                  [ 90%]
+tests/test_requests.py::test_extra_field[extra5] PASSED                  [ 90%]
+tests/test_requests.py::test_extra_field[extra6] PASSED                  [ 91%]
+tests/test_requests.py::test_extra_field[extra7] PASSED                  [ 91%]
+tests/test_requests.py::test_extra_field[extra8] PASSED                  [ 91%]
+tests/test_web.py::test_frontend_is_self_contained_and_does_not_expose_server_files PASSED [ 93%]
+tests/test_web.py::test_private_responses_are_not_cacheable PASSED       [ 93%]
+tests/test_workflow.py::test_failure_between_update_and_commit_rolls_back_both_writes[False] PASSED [ 97%]
+tests/test_workflow.py::test_failure_between_update_and_commit_rolls_back_both_writes[True] PASSED [ 97%]
+tests/test_workflow.py::test_process_exit_after_update_leaves_no_partial_order PASSED [ 97%]
+tests/test_workflow.py::test_only_one_command_can_commit_the_same_version[approve-vs-reject] PASSED [ 98%]
+tests/test_workflow.py::test_only_one_command_can_commit_the_same_version[two-orders] PASSED [ 98%]
+tests/test_workflow.py::test_database_lock_without_changed_version_is_not_a_conflict PASSED [ 98%]
+tests/test_workflow.py::test_only_command_fields_are_accepted[approve-actor0-payload0] PASSED [ 98%]
+tests/test_workflow.py::test_only_command_fields_are_accepted[reject-actor1-payload1] PASSED [ 99%]
+tests/test_workflow.py::test_only_command_fields_are_accepted[order-actor2-payload2] PASSED [ 99%]
+tests/test_workflow.py::test_only_command_fields_are_accepted[complete-actor3-payload3] PASSED [ 99%]
+============================= 357 passed in 12.30s =============================
+
+./test.sh -v tests/browser_flow.py
+tests/browser_flow.py::test_purchase_and_rejection_across_three_accounts[mobile] PASSED [ 50%]
+tests/browser_flow.py::test_purchase_and_rejection_across_three_accounts[desktop] PASSED [100%]
+============================== 2 passed in 5.75s ===============================
+
+node --test tests/*.test.mjs
+✔ Точный перевод рублей в копейки (0.493041ms)
+✔ Повторное чтение после одобрения между запросами (0.463ms)
+✔ После двух расхождений карточка не отображается (0.256416ms)
+✔ logout aborts a pending request and discards a late response after a role change (22.240791ms)
+✔ concurrent protected 401 responses expire the session once (0.628125ms)
+✔ a login 401 allows another attempt (0.597791ms)
+✔ closed sessions never call fetch (0.345625ms)
+✔ a timeout cancels only the pending call and never replays a command (0.654834ms)
+✔ a truncated submission response never shows raw data or resubmits the form (0.853458ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 80.305375
+
+./security/passive.sh
+ZAP 2.17.1 safe, requests 30, alerts 5
+evidence/release/zap.json
+ID тестового приложения sha256:93e263b8bba740a0cc735a5e4088fae08833ff51e2bc01ffdfc7b79e2db68958
+
+Дополнительный эксперимент. Код кандидата не изменялся, добавлен тест.
+./test.sh -q -s --tb=short tests/test_order_receipt.py
+discarded=503 intervening=False retry=200 order=WB-A version=3 events=3
+.discarded=200 intervening=False retry=409 order=WB-A version=3 events=3
+.discarded=503 intervening=True retry=409 order=WB-B version=3 events=3
+.
+3 passed in 1.65s
