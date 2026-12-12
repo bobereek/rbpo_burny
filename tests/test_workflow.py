@@ -1,3 +1,6 @@
+import os
+import subprocess
+import sys
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -168,6 +171,47 @@ def test_failure_between_update_and_commit_rolls_back_both_writes(
     with pytest.raises(SQLAlchemyError, match="write failed"):
         order(engine)
     assert snapshot(engine) == before
+
+
+def test_process_exit_after_update_leaves_no_partial_order(engine):
+    approve(engine)
+    before, previous_events = snapshot(engine)
+    child = """
+import os
+import sys
+from pathlib import Path
+
+from sqlalchemy import select
+from test_workflow import create_database_engine, order, requests, workflow
+
+def stop_before_history(conn, transition):
+    state = select(requests.c.status, requests.c.order_number, requests.c.version)
+    print(*conn.execute(state).one(), flush=True)
+    os._exit(73)
+
+workflow.append_event = stop_before_history
+order(create_database_engine(Path(sys.argv[1])))
+"""
+    tests = Path(__file__).resolve().parent
+    result = subprocess.run(
+        [sys.executable, "-B", "-c", child, engine.url.database],
+        cwd=tests,
+        env={**os.environ, "PYTHONPATH": str(tests.parent / "src")},
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+    assert result.returncode == 73, result.stderr
+    assert result.stdout.strip() == f"ORDERED WB-1 {before['version'] + 1}"
+    assert snapshot(engine) == (before, previous_events)
+
+    order(engine)
+    row, events = snapshot(engine)
+    assert row["status"] == "ORDERED"
+    assert row["order_number"] == "WB-1"
+    assert row["version"] == before["version"] + 1
+    assert events[:-1] == previous_events
+    assert events[-1]["action"] == RequestAction.PLACE_ORDER
 
 
 @pytest.mark.parametrize("ordering", [False, True], ids=["approve-vs-reject", "two-orders"])
