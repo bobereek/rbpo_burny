@@ -9,7 +9,10 @@ const errors = {
 
 async function send(path, body, token, signal) {
   const headers = { Accept: "application/json" };
-  const options = { headers, signal, cache: "no-store", redirect: "error", credentials: "omit" };
+  const options = {
+    headers, cache: "no-store", redirect: "error", credentials: "omit",
+    signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
+  };
   if (token) headers.Authorization = "Bearer " + token;
   if (body !== undefined) {
     options.method = "POST";
@@ -19,17 +22,19 @@ async function send(path, body, token, signal) {
   let response;
   try {
     response = await fetch("/api" + path, options);
-  } catch (error) {
-    if (signal.aborted) throw error;
+    if (response.ok) return await response.json();
+  } catch {
+    signal.throwIfAborted();
+    if (body !== undefined && path !== "/login") {
+      const target = path === "/requests" ? "список заявок" : "карточку заявки";
+      throw new Error("Ответ не получен. Перед повторной отправкой обновите " + target + ".");
+    }
     throw new Error("Сервер не отвечает. Проверьте соединение и обновите данные.");
   }
-  if (!response.ok) {
-    const message = path === "/login" && response.status === 401
-      ? "Неверный логин или пароль."
-      : errors[response.status] || "Не удалось выполнить запрос. Попробуйте ещё раз.";
-    throw Object.assign(new Error(message), { status: response.status });
-  }
-  return response.json();
+  const message = path === "/login" && response.status === 401
+    ? "Неверный логин или пароль."
+    : errors[response.status] || "Не удалось выполнить запрос. Попробуйте ещё раз.";
+  throw Object.assign(new Error(message), { status: response.status });
 }
 
 export function createSession(onExpire) {

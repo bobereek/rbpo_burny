@@ -72,3 +72,38 @@ test("closed sessions never call fetch", async t => {
   await assert.rejects(current.login("employee", "password"), { name: "AbortError" });
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test("a timeout cancels only the pending call and never replays a command", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", () => signedIn("manager"));
+  const current = session(t);
+  await current.login("manager", "password");
+  const deadline = new AbortController();
+  t.mock.method(AbortSignal, "timeout", ms => {
+    assert.equal(ms, 15000);
+    return deadline.signal;
+  });
+  fetch.mock.mockImplementationOnce((path, { signal }) => new Promise((resolve, reject) => {
+    signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+  }));
+  const pending = current.api("/requests/1/approve", {});
+  deadline.abort();
+  await assert.rejects(pending, /обновите карточку заявки/);
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.equal(current.signal.aborted, false);
+  AbortSignal.timeout.mock.restore();
+  fetch.mock.mockImplementationOnce(() => Response.json([]));
+  assert.deepEqual(await current.api("/requests"), []);
+});
+
+test("a truncated submission response never shows raw data or resubmits the form", async t => {
+  const fetch = t.mock.method(globalThis, "fetch", () => signedIn("employee"));
+  const current = session(t);
+  await current.login("employee", "password");
+  fetch.mock.mockImplementationOnce(() => new Response("private response", { status: 201 }));
+  await assert.rejects(current.api("/requests", { title: "Test" }), error => {
+    assert.match(error.message, /обновите список заявок/);
+    assert.doesNotMatch(error.message, /private response/);
+    return true;
+  });
+  assert.equal(fetch.mock.callCount(), 2);
+});
