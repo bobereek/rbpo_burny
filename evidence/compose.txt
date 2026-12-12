@@ -1,0 +1,19 @@
+78f5c81714bbb7b94d9ecfd115f2483dfb839597
+Docker 28.5.1 linux/arm64
+Docker Compose version v2.40.0-desktop.1
+app healthy
+db healthy
+/wbverifyjkqocb-app-1 sha256:e8a7fac54fefd631109ccba26f827cf45af9d09f88c3d2ae8776d6373aba7145
+/wbverifyjkqocb-db-1 sha256:69bacad2d537e24ac7f3e54cf875c3f0c2e8a985a40db3f63d27ab777748cd67
+{"status":"ok"}
+Python 3.12.16
+0001_purchases
+17.12
+Non-root API, restricted PostgreSQL role and purchase history OK
+docker compose down && ./start.sh
+app healthy
+db healthy
+  status   | version | events
+-----------+---------+--------
+ COMPLETED |       4 |      4
+(1 row)
