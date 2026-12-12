@@ -16,7 +16,7 @@ def isolate_database_configuration(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 
 @pytest.mark.parametrize("as_string", [False, True])
-def test_health_initializes_empty_database_during_startup(tmp_path: Path, as_string: bool) -> None:
+def test_health_initializes_schema_during_startup(tmp_path: Path, as_string: bool) -> None:
     database_path = tmp_path / "nested" / "data" / "wildburny.sqlite3"
     app = create_app(database_path=str(database_path) if as_string else database_path)
 
@@ -29,7 +29,10 @@ def test_health_initializes_empty_database_during_startup(tmp_path: Path, as_str
         assert response.json() == {"status": "ok"}
         assert database_path.is_file()
         with sqlite3.connect(database_path) as connection:
-            assert connection.execute("SELECT name FROM sqlite_master").fetchall() == []
+            tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
+            assert {row[0] for row in tables} == {"departments", "users", "requests", "history"}
+        with app.state.db_engine.connect() as database:
+            assert database.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
 
 
 def test_default_database_path_is_relative_to_working_directory(tmp_path: Path) -> None:

@@ -8,6 +8,9 @@ version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1",
+    "pydantic>=2.10,<3",
+    "PyJWT>=2.10,<3",
+    "pwdlib[argon2]>=0.4.2,<1",
     "sqlalchemy>=2.0,<3",
     "uvicorn>=0.30,<1",
 ]
